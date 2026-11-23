@@ -19,6 +19,7 @@ namespace GoogleMapSDK.Contract.Contracts.Components
         string NextCloseTime { get; set; }
         string PhoneNumber { get; set; }
         string OpeningStatus { get; }
+        string Photo { get; set; }
         Task GetPlaceCard(string placeId);
     }
 }
