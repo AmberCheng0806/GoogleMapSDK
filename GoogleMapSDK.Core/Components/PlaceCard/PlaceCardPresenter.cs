@@ -3,6 +3,7 @@ using GoogleMapSDK.Contract.Contracts.Presenter;
 using GoogleMapSDK.Contract.Contracts.Service;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -42,12 +43,14 @@ namespace GoogleMapSDK.Core.Components.PlaceCard
                     return day + " " + open;
                 }
                 weekNum += 1;
+                if (weekNum == 7) weekNum = 0;
             }
         }
         private string GetNextCloseTime(string[] weekdayDescriptions, bool? isOpenNow)
         {
             if (weekdayDescriptions == null || isOpenNow == false) return null;
             int weekNum = (int)DateTime.Now.DayOfWeek;
+            if (weekNum == 0) weekNum = 7;
             weekNum = weekNum - 1;
             string detail = weekdayDescriptions[weekNum];
             if (detail.Contains("24 小時營業")) return "24 小時營業";
