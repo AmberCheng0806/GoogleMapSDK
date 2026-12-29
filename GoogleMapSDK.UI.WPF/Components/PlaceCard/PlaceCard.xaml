@@ -81,7 +81,7 @@
                 CornerRadius="12,12,0,0"
                 Visibility="{Binding Photo, Converter={StaticResource StringToVisibilityConverter}}">
                 <Border.Background>
-                    <ImageBrush ImageSource="{Binding Photo}" Stretch="UniformToFill" />
+                    <ImageBrush ImageSource="{Binding PhotoImage}" Stretch="UniformToFill" />
                 </Border.Background>
             </Border>
 

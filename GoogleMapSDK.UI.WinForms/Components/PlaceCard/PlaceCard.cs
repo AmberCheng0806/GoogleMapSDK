@@ -2,6 +2,7 @@
 using GoogleMapSDK.Contract.Contracts.Presenter;
 using System;
 using System.Drawing;
+using System.Security.Policy;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -26,6 +27,7 @@ namespace GoogleMapSDK.UI.WinForms.Components.PlaceCard
         public event EventHandler Rendered;
 
         private IPlaceCardPresenter PlaceCardPresenter;
+        private static readonly HttpClient Http = new HttpClient();
 
         public PlaceCard(IPlaceCardPresenter placeCardPresenter)
         {
@@ -48,12 +50,12 @@ namespace GoogleMapSDK.UI.WinForms.Components.PlaceCard
             NextCloseTime = place.NextCloseTime;
             PhoneNumber = place.PhoneNumber;
             Photo = place.Photo;
-            RenderPlaceCard();
+            await RenderPlaceCard();
         }
 
         private static bool Has(string s) => !string.IsNullOrWhiteSpace(s);
 
-        private void RenderPlaceCard()
+        private async Task RenderPlaceCard()
         {
             SuspendLayout();
 
@@ -91,7 +93,7 @@ namespace GoogleMapSDK.UI.WinForms.Components.PlaceCard
             // 照片
             bool hasPhoto = Has(Photo);
             pictureBox1.Visible = hasPhoto;
-            if (hasPhoto) pictureBox1.LoadAsync(Photo);
+            if (hasPhoto) pictureBox1.Image = await LoadBitmapAsync(Photo);
             else pictureBox1.Image = null;
 
             ResumeLayout(true);
@@ -105,6 +107,15 @@ namespace GoogleMapSDK.UI.WinForms.Components.PlaceCard
             rootLayout.PerformLayout();
             int h = rootLayout.GetPreferredSize(new Size(ClientSize.Width, 0)).Height;
             ClientSize = new Size(ClientSize.Width, h);
+        }
+        public async Task<Bitmap> LoadBitmapAsync(string uri)
+        {
+            if (string.IsNullOrEmpty(uri)) return null;
+
+            var bytes = await Http.GetByteArrayAsync(uri);
+            using (var stream = new MemoryStream(bytes))
+            using (var temp = Image.FromStream(stream))
+                return new Bitmap(temp);
         }
     }
 }
