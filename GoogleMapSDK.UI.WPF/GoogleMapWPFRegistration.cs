@@ -20,7 +20,6 @@ namespace GoogleMapSDK.UI.WPF
         public static IServiceCollection AddGoogleMapWPFService(this IServiceCollection services, IConfiguration configuration = null)
         {
             services.AddTransient<BaseAutoComplete<Place>, GoogleMapAutoCompleteTextBox>();
-            services.AddSingleton<BaseAutoComplete<Video>, YoutubeAutoCompleteTextBox>();
             services.AddSingleton<Carousel, Carousel>();
             services.AddSingleton<Reviews, Reviews>();
             services.AddSingleton<Components.GMap.GMap, Components.GMap.GMap>();
@@ -28,7 +27,6 @@ namespace GoogleMapSDK.UI.WPF
             services.AddSingleton<IReviewsView, ReviewsContext>();
             services.AddSingleton<ICarouselView, CarouselContext>();
             services.AddSingleton<IPlaceCardView, PlaceCardContext>();
-            services.AddSingleton<IGMapView, GMapContext>();
             return services;
         }
     }

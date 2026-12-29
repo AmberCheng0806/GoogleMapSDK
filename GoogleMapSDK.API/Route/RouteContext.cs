@@ -20,7 +20,7 @@ namespace GoogleMapSDK.API.Route
         private JsonSerializerSettings settings = new JsonSerializerSettings();
         public RouteContext(IHttpRequest httpUtility)
         {
-            httpUtility = httpUtility;
+            this.httpUtility = httpUtility;
             settings.Converters.Add(new GooglePolylineConverter());
         }
         private void SharedSetting()

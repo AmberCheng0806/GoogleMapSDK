@@ -39,8 +39,10 @@ namespace GoogleMapSDK.UI.WinForms.Components.AutoComplete
             try
             {
                 if (this.IsSelected) return;
-                if (string.IsNullOrEmpty(this.Text)) return;
+                if (string.IsNullOrEmpty(this.Text)) { OnSelectedItem?.Invoke(this, default); return; };
                 Cancellation?.Cancel();
+                Cancellation?.Dispose();
+                Cancellation = null;
                 Cancellation = new CancellationTokenSource();
                 await Task.Delay(600, Cancellation.Token);
                 var result = await GetSearchResults(this.Text);

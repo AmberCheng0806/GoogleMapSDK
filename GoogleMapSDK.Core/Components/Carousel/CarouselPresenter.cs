@@ -18,7 +18,9 @@ namespace GoogleMapSDK.Core.Components.Carousel
         }
         public async Task<List<string>> GetImages(string placeId)
         {
-            return await PlaceDetailService.GetPhotos(placeId);
+            var result = await PlaceDetailService.GetPhotos(placeId);
+            if (result == null) return new List<string>();
+            return result;
         }
     }
 }

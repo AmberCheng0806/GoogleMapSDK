@@ -16,165 +16,216 @@ using GMap.NET;
 using GMap.NET.MapProviders;
 using GMap.NET.WindowsPresentation;
 using GoogleMapSDK.Contract.Contracts.Components;
+using GoogleMapSDK.Contract.Contracts.Map;
+using GoogleMapSDK.Contract.Contracts.Presenter;
 using GoogleMapSDK.Contract.Models.Route;
+using GoogleMapSDK.Core.Components.GMap;
 
 namespace GoogleMapSDK.UI.WPF.Components.GMap
 {
     /// <summary>
     /// GMap.xaml 的互動邏輯
     /// </summary>
-    public partial class GMap : UserControl
+    public partial class GMap : UserControl, IGoogleMap
     {
         private GMapControl gMapControl = new GMapControl();
+        private IGMapPresenter GMapPresenter;
         private PlaceCard.PlaceCard PlaceCard;
-        private IGMapView GMapContext;
-        public Dictionary<string, List<LatLng>> keyValuePairs = new Dictionary<string, List<LatLng>>();
         public List<LatLng> RouteLatLngs = new List<LatLng>();
-        public GMap(PlaceCard.PlaceCard placeCard, IGMapView gMapContext)
+        public LatLng Origin;
+        public LatLng Desti;
+        public LatLng Intermediate;
+
+        private IOverlayService _overlayService;
+        private List<string> _markerOverlayNames = new List<string>();
+        private List<string> _routeOverlayNames = new List<string>();
+
+        private int _zoom = 16;
+        public int Zoom { get => _zoom; set => _zoom = value; }
+        private LatLng _centerPosition = new LatLng(25.0420, 121.5700);
+        public LatLng CenterPosition { get => _centerPosition; set => _centerPosition = value; }
+        private List<LatLng> _lastPoints;
+
+        public GMap(PlaceCard.PlaceCard placeCard, IGMapPresenter gMapPresenter, IOverlayService overlayService)
         {
             InitializeComponent();
             PlaceCard = placeCard;
-            GMapContext = gMapContext;
-            DataContext = GMapContext;
+            GMapPresenter = gMapPresenter;
             GMapPanel.Children.Add(gMapControl);
-            gMapControl.Width = GMapPanel.Width;
-            gMapControl.Height = GMapPanel.Height;
+            gMapControl.SizeChanged += (s, e) => FitRoute();  // 取得尺寸或視窗縮放時重新計算
             //设置地图源
             gMapControl.MapProvider = GMapProviders.GoogleMap;
             //地图中心位置
-            this.gMapControl.Position = new PointLatLng(25.0420, 121.5700);
+            gMapControl.Position = new PointLatLng(_centerPosition.Lat, _centerPosition.Lng);
             //缩放级别
-            this.gMapControl.MaxZoom = 25;
-            this.gMapControl.MinZoom = 2;
-            this.gMapControl.Zoom = 16;
-            //gMapControl.MouseLeftButtonDown += mapControl_MouseLeftButtonDown;
-        }
+            gMapControl.MaxZoom = 25;
+            gMapControl.MinZoom = 2;
+            gMapControl.Zoom = _zoom;
 
-        void mapControl_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+            _overlayService = overlayService;
+            overlayService.OnMarkerAdded += OverlayService_OnMarkerAdded;
+            overlayService.OnRoutesAdded += OverlayService_OnRoutesAdded;
+        }
+        private void FitRoute()
         {
-            gMapControl.Markers.Clear();
-            Point clickPoint = e.GetPosition(gMapControl);
-            PointLatLng point = gMapControl.FromLocalToLatLng((int)clickPoint.X, (int)clickPoint.Y);
-            Image image = new Image
-            {
-                Width = 20,
-                Height = 34,
-                Source = new BitmapImage(new Uri("D://搬家/red-dot.png"))
-            };
-            image.ToolTip = new Button()
-            {
-                Content = new TextBox(),
-            };
-            GMapMarker marker = new GMapMarker(point)
-            {
-                Shape = image,
+            if (_lastPoints == null || _lastPoints.Count == 0) return;
 
-                // 水滴型圖片：底部尖端對準座標
-                Offset = new Point(-10, -34)
-            };
-            gMapControl.Markers.Add(marker);
+            int width = (int)gMapControl.ActualWidth;
+            int height = (int)gMapControl.ActualHeight;
+            if (width <= 0 || height <= 0) return;   // 版面尚未完成，等 SizeChanged 再處理
+
+            var center = MapZoomHelper.GetCenter(_lastPoints);
+            gMapControl.Position = new PointLatLng(center.Lat, center.Lng);
+            gMapControl.Zoom = MapZoomHelper.GetZoom(_lastPoints, width, height);
         }
+
+        private void OverlayService_OnRoutesAdded(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove)
+            {
+                foreach (var item in e.OldItems)
+                {
+                    if (item is GMapRoute route)
+                    {
+                        gMapControl.Markers.Remove(route);
+                        _routeOverlayNames.Remove(route.Tag.ToString());
+                    }
+                }
+            }
+            else if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add)
+            {
+                foreach (var item in e.NewItems)
+                {
+                    if (item is GMapRoute route)
+                    {
+                        gMapControl.Markers.Add(route);
+                        _routeOverlayNames.Add(route.Tag.ToString());
+                        _lastPoints = route.Points.Select(x => new LatLng(x.Lat, x.Lng)).ToList();
+                        FitRoute();
+                    }
+                }
+            }
+        }
+
+        private void OverlayService_OnMarkerAdded(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove)
+            {
+                foreach (var item in e.OldItems)
+                {
+                    if (item is GMapMarker marker)
+                    {
+                        gMapControl.Markers.Remove(marker);
+                        string overlayName = marker.Tag?.ToString() ?? "";
+                        if (gMapControl.Markers.Count(x => x.Tag.ToString() == overlayName) == 0)
+                            _markerOverlayNames.Remove(overlayName);
+
+                        var latLng = RouteLatLngs.FirstOrDefault(x => x.Lat == marker.Position.Lat && x.Lng == marker.Position.Lng);
+                        RouteLatLngs.Remove(latLng);
+                    }
+                }
+            }
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add)
+            {
+                foreach (var item in e.NewItems)
+                {
+                    if (item is GMapMarker marker)
+                    {
+                        var toolTip = new ToolTip
+                        {
+                            Content = new Image
+                            {
+                                Source = ToBitmapSource(PlaceCard),
+                                Stretch = Stretch.None
+                            },
+                            Padding = new Thickness(0),
+                            BorderThickness = new Thickness(0),
+                            Background = Brushes.Transparent,
+                            HasDropShadow = false
+                        };
+                        ((Image)(marker.Shape)).ToolTip = toolTip;
+                        gMapControl.Markers.Add(marker);
+                        var latLng = MapZoomHelper.GetCenter(RouteLatLngs);
+                        gMapControl.Position = new PointLatLng(latLng.Lat, latLng.Lng);
+                    };
+
+                }
+            }
+        }
+
         public async Task GetGMapDatas(string placeId)
         {
-            var location = await GMapContext.GetGMapDatas(placeId);
+            var location = await GMapPresenter.GetGMapDatas(placeId);
             await PlaceCard.LoadAsync(placeId);
-
-            AddMarker(location);
-            RouteLatLngs.Add(location);
+            string name = "default";
+            if (!_markerOverlayNames.Contains(name))
+            {
+                _markerOverlayNames.Add(name);
+                _overlayService.UpdateMarkerOverlay(new MarkerOverlay());
+            };
+            _overlayService.AddMarker(location, name);
         }
 
-        private void CreateMarker(LatLng latLng)
+        public async Task AddRoutes(List<LatLng> latLngs, string name = "default")
         {
-            PointLatLng point = new PointLatLng(latLng.Lat, latLng.Lng);
-            var toolTip = new ToolTip
+            if (Origin == null || Desti == null)
             {
-                Content = PlaceCard,
-                Padding = new Thickness(0),
-                BorderThickness = new Thickness(0),
-                Background = Brushes.Transparent,
-                HasDropShadow = false
-            };
-            Image image = new Image
+                throw new Exception("起點和終點為必填");
+            }
+            if (!_routeOverlayNames.Contains(name))
             {
-                Width = 20,
-                Height = 34,
-                Source = new BitmapImage(new Uri("D://搬家/red-dot.png")),
-                ToolTip = toolTip
+                _routeOverlayNames.Add(name);
+                _overlayService.UpdateRouteOverlay(new RouteOverlay());
             };
-            GMapMarker marker = new GMapMarker(point)
+            var intermediateList = Intermediate == null ? new List<LatLng>() : new List<LatLng> { Intermediate };
+            var route = await GMapPresenter.GetRoutes(Origin.Lat, Origin.Lng, Desti.Lat, Desti.Lng, intermediateList);
+            for (int i = 0; i < route.routes.Length; i++)
             {
-                Shape = image,
-
-                // 水滴型圖片：底部尖端對準座標
-                Offset = new Point(-10, -34)
-            };
-            gMapControl.Markers.Add(marker);
-            gMapControl.Position = point;
+                var list = route.routes[i].polyline.points;
+                if (i == 0) _overlayService.AddRoutes(list, name, true);
+                else { _overlayService.AddRoutes(list, name, false); };
+            }
         }
 
-        private void DeleteMarker(LatLng latLng)
-        {
-            GMapMarker gMapMarker = gMapControl.Markers.FirstOrDefault(x => x.Position.Lat == latLng.Lat && x.Position.Lng == latLng.Lng);
-            gMapControl.Markers.Remove(gMapMarker);
-        }
 
-        public void AddMarker(LatLng latLng, string name = "default")
+        public void RemoveRoutes(LatLng latLng, string name = "default")
         {
-            if (keyValuePairs.ContainsKey(name)) { keyValuePairs[name].Add(latLng); }
-            else
-            { keyValuePairs.Add(name, new List<LatLng>() { latLng }); }
-
-            CreateMarker(latLng);
+            if (_routeOverlayNames.Contains(name))
+            {
+                _routeOverlayNames.Remove(name);
+                _overlayService.RemoveRoutes(latLng);
+            }
         }
 
         public void RemoveMarker(LatLng latLng, string name = "default")
         {
-            if (keyValuePairs.ContainsKey(name)) keyValuePairs[name].Remove(latLng);
-
-            DeleteMarker(latLng);
-        }
-
-        public void AddMarkers(List<LatLng> latLngs, string name = "default")
-        {
-            if (keyValuePairs.ContainsKey(name)) { keyValuePairs[name].AddRange(latLngs); }
-            else
-            { keyValuePairs.Add(name, latLngs); }
-            foreach (var item in keyValuePairs[name])
-            {
-                CreateMarker(item);
-            }
+            _overlayService.RemoveMarker(latLng);
+            if (_overlayService.GetMarkerCount(name) == 0) _markerOverlayNames.Remove(name);
         }
 
         public void RemoveMarkers(List<LatLng> latLngs, string name = "default")
         {
-            if (keyValuePairs.ContainsKey(name)) keyValuePairs.Remove(name);
-            foreach (var item in latLngs)
+            _overlayService.RemoveMarkers(latLngs);
+        }
+        private BitmapSource ToBitmapSource(FrameworkElement element, double dpi = 96)
+        {
+            // 尚未顯示的控制項，手動排版
+            if (!element.IsLoaded)
             {
-                DeleteMarker(item);
+                element.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                element.Arrange(new Rect(element.DesiredSize));
+                element.UpdateLayout();
             }
-        }
 
-        public void AddRoutes(List<LatLng> latLngs, string name = "default")
-        {
-            AddMarkers(latLngs, name);
-            CreateRoutes(latLngs);
-        }
+            double scale = dpi / 96;
+            var bitmap = new RenderTargetBitmap(
+                (int)System.Math.Ceiling(element.ActualWidth * scale),
+                (int)System.Math.Ceiling(element.ActualHeight * scale),
+                dpi, dpi, PixelFormats.Pbgra32);
 
-        private void CreateRoutes(List<LatLng> latLngs)
-        {
-            GMapMarker marker = gMapControl.Markers.FirstOrDefault(x => x.GetType() == typeof(GMapRoute));
-            gMapControl.Markers.Remove(marker);
-
-            IEnumerable<PointLatLng> points = latLngs.Select(x => new PointLatLng(x.Lat, x.Lng));
-            GMapRoute route = new GMapRoute(points);
-            route.Shape = new Line() { StrokeThickness = 4, Stroke = System.Windows.Media.Brushes.BlueViolet };
-            gMapControl.Markers.Add(route);
-        }
-
-        public void RemoveRoutes(LatLng latLng, string name = "default")
-        {
-            if (keyValuePairs.ContainsKey(name)) keyValuePairs[name].Remove(latLng);
-            CreateRoutes(keyValuePairs[name]);
+            bitmap.Render(element);
+            bitmap.Freeze();
+            return bitmap;
         }
     }
 }

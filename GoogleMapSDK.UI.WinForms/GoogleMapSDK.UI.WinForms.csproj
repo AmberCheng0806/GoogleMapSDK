@@ -9,6 +9,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <PackageReference Include="GMap.NET.WinForms" Version="2.1.7" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\GoogleMapSDK.Contract\GoogleMapSDK.Contract.csproj" />
 		<ProjectReference Include="..\GoogleMapSDK.Core\GoogleMapSDK.Core.csproj" />
 	</ItemGroup>

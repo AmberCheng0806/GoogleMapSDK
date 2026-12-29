@@ -31,9 +31,12 @@ namespace GoogleMapSDK.UI.WPF.Components.AutoComplete
                 if (string.IsNullOrEmpty(AutoComplete.Text))
                 {
                     IsDropDownVisible = System.Windows.Visibility.Collapsed;
+                    OnSelectedItem?.Invoke(this, default);
                     return;
                 }
                 Cancellation?.Cancel();
+                Cancellation?.Dispose();
+                Cancellation = null;
                 Cancellation = new CancellationTokenSource();
                 await Task.Delay(600, Cancellation.Token);
                 var result = await GetSearchResults(AutoComplete.Text);

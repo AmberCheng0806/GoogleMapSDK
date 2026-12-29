@@ -17,7 +17,7 @@ namespace GoogleMapSDK.Contract.Models.Route
         public bool AvoidHighways { get; set; }
         public bool AvoidFerries { get; set; }
 
-        public RouteRequestByPlaceIdOrAddress(string origin, string destination, List<string> intermediates, TravelModeEnum travelMode = TravelModeEnum.DRIVE, bool avoidTolls = false, bool avoidHighways = false, bool avoidFerries = false)
+        public RouteRequestByPlaceIdOrAddress(string origin, string destination, List<string> intermediates = null, TravelModeEnum travelMode = TravelModeEnum.DRIVE, bool avoidTolls = false, bool avoidHighways = false, bool avoidFerries = false)
         {
             Origin = origin;
             Destination = destination;

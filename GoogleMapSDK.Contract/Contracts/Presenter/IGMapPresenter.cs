@@ -10,5 +10,6 @@ namespace GoogleMapSDK.Contract.Contracts.Presenter
     public interface IGMapPresenter
     {
         Task<LatLng> GetGMapDatas(string placeId);
+        Task<Routes> GetRoutes(double originLat, double originLng, double destinationLat, double destinationLng, List<LatLng> intermediates = null);
     }
 }

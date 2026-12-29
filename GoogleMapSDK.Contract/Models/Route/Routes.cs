@@ -22,9 +22,7 @@ namespace GoogleMapSDK.Contract.Models.Route
 
         public class Polyline
         {
-            ////public string encodedPolyline { get; set; }
             [JsonProperty("encodedPolyline")]
-            //[JsonConverter(typeof(GooglePolylineConverter))]
             public List<LatLng> points { get; set; }
         }
 
@@ -44,9 +42,7 @@ namespace GoogleMapSDK.Contract.Models.Route
 
         public class Polyline1
         {
-            //public string encodedPolyline { get; set; }
             [JsonProperty("encodedPolyline")]
-            //[JsonConverter(typeof(GooglePolylineConverter))]
             public List<LatLng> points { get; set; }
         }
 

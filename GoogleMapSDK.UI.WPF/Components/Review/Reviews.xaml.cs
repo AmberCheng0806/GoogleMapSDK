@@ -42,7 +42,6 @@ namespace GoogleMapSDK.UI.WPF.Components.Review
             set
             {
                 placeId = value;
-                //context.GetReviews(placeId);
                 _ = LoadAsync(value);
             }
         }
@@ -54,7 +53,7 @@ namespace GoogleMapSDK.UI.WPF.Components.Review
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(ex);   // 至少讓例外看得到
+                Debug.WriteLine(ex);
             }
         }
     }

@@ -21,13 +21,15 @@ namespace GoogleMapSDK.UI.WPF.Components.PlaceCard
     /// </summary>
     public partial class PlaceCard : UserControl
     {
-        private readonly IPlaceCardView PlaceCardContext;
+        private IPlaceCardView PlaceCardContext;
         private Carousel.Carousel Carousel;
         public PlaceCard(IPlaceCardView placeCardContext)
         {
             InitializeComponent();
             PlaceCardContext = placeCardContext;
             DataContext = PlaceCardContext;
+
+
         }
         public async Task LoadAsync(string placeId)
         {

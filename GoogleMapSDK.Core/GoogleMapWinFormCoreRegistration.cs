@@ -1,4 +1,4 @@
-﻿using GoogleMapSDK.Contract.Contracts.API;
+﻿using GoogleMapSDK.Contract.Contracts.Map;
 using GoogleMapSDK.Contract.Contracts.Presenter;
 using GoogleMapSDK.Contract.Contracts.Service;
 using GoogleMapSDK.Contract.Models.AutoComplete;
@@ -27,13 +27,13 @@ namespace GoogleMapSDK.Core
         public static IServiceCollection AddGoogleMapCoreService(this IServiceCollection services, IConfiguration configuration = null)
         {
             services.AddSingleton<IAutoCompletePresenter<Place>, GoogleMapPresenter>();
-            services.AddSingleton<IAutoCompletePresenter<Video>, YoutubePresenter>();
             services.AddSingleton<ICarousePresenter, CarouselPresenter>();
             services.AddSingleton<IReviewsPresenter, ReviewsPresenter>();
             services.AddSingleton<IPlaceCardPresenter, PlaceCardPresenter>();
             services.AddSingleton<IGMapPresenter, GMapPresenter>();
             services.AddSingleton<IPlaceDetailService, PlaceDetailService>();
             services.AddSingleton<IYoutubeContext, YoutubeContext>();
+            services.AddSingleton<IOverlayService, OverlayService>();
             return services;
         }
     }
